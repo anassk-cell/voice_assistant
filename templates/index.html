@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Virtual Assistant</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #020617 100%);
+      color: #f8fafc;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      height: 92vh;
+      background: rgba(18, 20, 23, 0.78);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+    .header {
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .header h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.3px; }
+    .status-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .orb-stage {
+      padding: 28px 0 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .orb {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #34d399, #10b981 45%, #065f46 100%);
+      box-shadow: 0 0 32px rgba(16, 185, 129, 0.45);
+      transition: all 0.35s ease;
+    }
+    .orb.listening {
+      background: radial-gradient(circle at 30% 30%, #f87171, #ef4444 50%, #7f1d1d 100%);
+      box-shadow: 0 0 42px rgba(239, 68, 68, 0.7);
+      animation: pulse 1.1s infinite ease-in-out;
+    }
+    .orb.thinking {
+      background: radial-gradient(circle at 30% 30%, #fde047, #eab308 50%, #713f12 100%);
+      box-shadow: 0 0 40px rgba(234, 179, 8, 0.65);
+      animation: spinGlow 1.5s infinite linear;
+    }
+    .orb.speaking {
+      animation: speakWave 0.65s infinite alternate ease-in-out;
+      box-shadow: 0 0 50px rgba(16, 185, 129, 0.85);
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.13); }
+    }
+    @keyframes speakWave {
+      from { transform: scale(1); }
+      to { transform: scale(1.16); }
+    }
+    @keyframes spinGlow {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(25deg); }
+    }
+    .chat-area {
+      flex: 1;
+      padding: 12px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bubble {
+      max-width: 82%;
+      padding: 11px 15px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      animation: fadeUp 0.25s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: #10b981;
+      color: #022c22;
+      font-weight: 500;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble.assistant {
+      align-self: flex-start;
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-bottom-left-radius: 4px;
+    }
+    .controls {
+      padding: 16px 20px 22px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    input[type="range"] { accent-color: #10b981; width: 140px; }
+    select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .mic-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #022c22;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s;
+    }
+    .mic-btn:hover { transform: translateY(-1px); }
+    .mic-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="header">
+      <h1>AI Voice Assistant</h1>
+      <div class="status-pill" id="statusPill">
+        <span class="status-dot"></span>
+        <span id="statusText">Ready</span>
+      </div>
+    </div>
+
+    <div class="orb-stage">
+      <div class="orb" id="orb"></div>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+      <div class="bubble assistant">Hey! Click <b>Start Listening</b> below and speak to me.</div>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <label for="duration">Listen time: <b id="durLabel">6s</b></label>
+        <input type="range" id="duration" min="3" max="15" value="6" />
+        <select id="voiceSelect">
+          <option value="JBFqnCBsd6RMkjVDRZzb">George (Calm)</option>
+          <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Clear)</option>
+          <option value="EXAVITQu4vr4xnSDxMaL">Sarah (Soft)</option>
+        </select>
+      </div>
+      <button class="mic-btn" id="micBtn">Start Listening</button>
+    </div>
+  </div>
+
+  <script>
+    const orb = document.getElementById("orb");
+    const statusText = document.getElementById("statusText");
+    const statusPill = document.getElementById("statusPill");
+    const chatArea = document.getElementById("chatArea");
+    const micBtn = document.getElementById("micBtn");
+    const duration = document.getElementById("duration");
+    const durLabel = document.getElementById("durLabel");
+    const voiceSelect = document.getElementById("voiceSelect");
+
+    duration.addEventListener("input", () => {
+      durLabel.textContent = `${duration.value}s`;
+    });
+
+    function setState(state, label, color, bg) {
+      orb.className = "orb " + state;
+      statusText.textContent = label;
+      statusPill.style.color = color;
+      statusPill.style.background = bg;
+    }
+
+    function addBubble(text, role) {
+      const div = document.createElement("div");
+      div.className = `bubble ${role}`;
+      div.textContent = text;
+      chatArea.appendChild(div);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    micBtn.addEventListener("click", async () => {
+      micBtn.disabled = true;
+      micBtn.textContent = "Listening...";
+      setState("listening", "Listening", "#f87171", "rgba(239, 68, 68, 0.16)");
+
+      const sec = parseInt(duration.value);
+      setTimeout(() => {
+        if (micBtn.disabled) {
+          setState("thinking", "Thinking", "#facc15", "rgba(234, 179, 8, 0.16)");
+          micBtn.textContent = "Thinking...";
+        }
+      }, sec * 1000);
+
+      try {
+        const res = await fetch("/listen-and-reply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ duration: sec, voice_id: voiceSelect.value }),
+        });
+        const data = await res.json();
+
+        if (data.error) {
+          addBubble("Error: " + data.error, "assistant");
+          setState("", "Ready", "#34d399", "rgba(16, 185, 129, 0.14)");
+        } else {
+          addBubble(data.user_text, "user");
+          addBubble(data.reply_text, "assistant");
+
+          const audio = new Audio("data:audio/mp3;base64," + data.audio_b64);
+          setState("speaking", "Speaking", "#34d399", "rgba(16, 185, 129, 0.2)");
+          micBtn.textContent = "Speaking...";
+          audio.onended = () => {
+            setState("", "Ready", "#34d399", "rgba(16, 185, 129, 0.14)");
+            micBtn.disabled = false;
+            micBtn.textContent = "Start Listening";
+          };
+          audio.play();
+          return;
+        }
+      } catch (err) {
+        addBubble("Connection error: " + err.message, "assistant");
+        setState("", "Ready", "#34d399", "rgba(16, 185, 129, 0.14)");
+      }
+      micBtn.disabled = false;
+      micBtn.textContent = "Start Listening";
+    });
+  </script>
+</body>
+</html>
