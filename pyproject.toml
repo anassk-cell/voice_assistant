@@ -1,2 +1,16 @@
 [tool.vercel]
 entrypoint = "web_app:app"
+[project]
+name = "voice-assistant"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "flask",
+    "google-genai",
+    "elevenlabs",
+    "python-dotenv",
+    "numpy",
+]
+
+[tool.vercel]
+entrypoint = "web_app:app"
